@@ -1,13 +1,13 @@
 ---
 title: "Analyse de trafic réseau"
-description: "Ce que le trafic montre que les journaux ne gardent pas, comment le capturer, la démarche d'analyse, les motifs d'attaque à repérer et les rappels réseau utiles pour lire une capture."
+description: "Ce que le trafic montre que les journaux ne gardent pas, comment le capturer, la démarche d'analyse et les motifs d'attaque à repérer dans les journaux du périmètre."
 tags: [réseau, pcap, nta, tcpdump, wireshark]
 updated: 2026-12-07
 draft: false
-order: 6
+order: 7
 ---
 
-L'analyse de trafic réseau (*Network Traffic Analysis*, NTA) consiste à capturer, inspecter et analyser les données qui circulent sur le réseau : quels ports et protocoles sont utilisés, ce qui est normal (la *baseline*), et ce qui s'en écarte. Ce n'est pas un synonyme de Wireshark : elle croise des journaux, l'inspection des paquets et des statistiques de flux. Les commandes sont dans [tcpdump et TShark](../02-outils/tcpdump.md) et [Wireshark](../02-outils/wireshark.md).
+L'analyse de trafic réseau (*Network Traffic Analysis*, NTA) consiste à capturer, inspecter et analyser les données qui circulent sur le réseau : quels ports et protocoles sont utilisés, ce qui est normal (la *baseline*), et ce qui s'en écarte. Ce n'est pas un synonyme de Wireshark : elle croise des journaux, l'inspection des paquets et des statistiques de flux. Les commandes sont dans [tcpdump et TShark](../02-outils/tcpdump.md) et [Wireshark](../02-outils/wireshark.md) ; les rappels sur les protocoles dans [Bases du réseau](bases-reseau.md).
 
 Usages courants :
 
@@ -173,59 +173,4 @@ Même principe pour le VPN (`grep FAIL`) ou l'IDS (`grep C2`), puis pivoter : re
 
 ## Rappels réseau
 
-### Modèles OSI et TCP/IP
-
-| TCP/IP | OSI | Unité (PDU) | Adressage |
-| --- | --- | --- | --- |
-| Application | 7 Application, 6 Présentation, 5 Session | Données | |
-| Transport | 4 Transport | Segment (TCP) ou datagramme (UDP) | Ports |
-| Internet | 3 Réseau | Paquet | IP |
-| Lien | 2 Liaison, 1 Physique | Trame, bits | MAC |
-
-L'OSI (sept couches, strict, générique) est la théorie ; TCP/IP (quatre couches, souple, bâti sur les protocoles réels) colle au fonctionnement réel. Chaque couche **encapsule** la précédente en ajoutant son en-tête. Dans le panneau de détail de Wireshark, l'ordre est inversé : les couches basses en haut, dans l'ordre de la désencapsulation. Un routeur travaille en couche 3, pas en couche 2.
-
-### Adressage
-
-| Adresse | Format | Rôle |
-| --- | --- | --- |
-| MAC | 48 bits, 6 octets en hexadécimal. | Communication d'hôte à hôte dans un domaine de diffusion (couche 2). Un routeur remplace l'en-tête de liaison à chaque saut. |
-| IPv4 | 32 bits, 4 octets en décimal (`192.168.86.243`). | Acheminer les paquets entre réseaux. Protocole sans connexion : la fiabilité vient de TCP. |
-| IPv6 | 128 bits, 16 octets en hexadécimal. | Successeur d'IPv4 : unicast (une interface), anycast (plusieurs, une seule répond), multicast (plusieurs, toutes reçoivent) ; pas de broadcast. |
-
-### TCP et UDP
-
-| Aspect | TCP | UDP |
-| --- | --- | --- |
-| Connexion | Orienté connexion : poignée de main en trois temps. | Sans connexion : on envoie sans vérifier. |
-| Livraison | Flux, numéros de séquence et d'acquittement. | Paquet par paquet, sans acquittement. |
-| Usage | Quand l'intégrité prime : SSH. Une conversation se suit et se reconstitue facilement. | Quand la vitesse prime : vidéo, DNS. Difficile de reconstituer quelque chose. |
-
-Ouverture d'une session TCP : `SYN` du client (numéro de séquence et options : fenêtre, MSS, SACK), `SYN, ACK` du serveur, `ACK` du client. Le client utilise un port haut aléatoire, le serveur son port connu (80 pour HTTP). Fermeture propre : `FIN, ACK`, `FIN, ACK`, `ACK`.
-
-### Protocoles applicatifs
-
-| Protocole | Ports | À savoir |
-| --- | --- | --- |
-| HTTP | TCP 80 ou 8000 | En clair, sans état. |
-| HTTPS | TCP 443 ou 8443 | HTTP dans TLS. Après la poignée de main TLS (Client Hello, Server Hello, certificats, secret partagé), tout passe en *Application Data*. |
-| FTP | TCP 21 (commandes), 20 (données) | En clair. Mode actif par défaut (`PORT` : le client indique son port de données) ; mode passif (`PASV`) pour traverser un pare-feu ou du NAT. |
-| SMB | TCP 445, NetBIOS en TCP 139 (anciennement UDP 137 et 138) | Partage de ressources Windows, avec authentification. Une série d'échecs de connexion signale un vol d'identifiants ; un poste qui accède aux partages d'autres postes n'est pas normal. |
-
-| Méthode HTTP | Rôle |
-| --- | --- |
-| `GET` | Demande une ressource. Obligatoire. |
-| `HEAD` | Comme `GET`, sans le corps de la réponse : informations sur le serveur. Obligatoire. |
-| `POST` | Envoie des données au serveur (crée une entité sous l'URI). |
-| `PUT` | Crée ou remplace l'objet à l'URI donnée. |
-| `DELETE` | Supprime l'objet à l'URI donnée. |
-| `TRACE` | Le serveur renvoie la requête reçue, pour le diagnostic. |
-| `OPTIONS` | Les méthodes acceptées par le serveur. |
-| `CONNECT` | Tunnel via un proxy (tunnels SSL). |
-
-| Commande FTP | Rôle |
-| --- | --- |
-| `USER`, `PASS` | Identifiant, puis mot de passe, en clair. |
-| `PORT`, `PASV` | Port de données en mode actif ; passage en mode passif. |
-| `LIST`, `CWD`, `PWD` | Lister, changer de dossier, afficher le dossier courant. |
-| `SIZE`, `RETR` | Taille d'un fichier ; télécharger un fichier. |
-| `QUIT` | Fin de session. |
+Modèles OSI et TCP/IP, encapsulation, adressage, ports, TCP, UDP et protocoles applicatifs : voir [Bases du réseau](bases-reseau.md).
