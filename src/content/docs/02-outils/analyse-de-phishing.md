@@ -30,6 +30,7 @@ On colle l'en-tête complet dans l'outil, qui en extrait l'IP de l'expéditeur, 
 | --- | --- |
 | Messageheader | Outil de la Google Admin Toolbox : analyse d'un en-tête collé. |
 | Message Header Analyzer | Même analyse. |
+| MXToolbox | Recherche des enregistrements SPF et DMARC d'un domaine (celui du `Return-Path`). |
 
 Dans la source du message, le champ **Return-Path** peut révéler un domaine sans rapport avec la marque affichée : un domaine à surveiller.
 
