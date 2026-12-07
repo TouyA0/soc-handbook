@@ -2,13 +2,15 @@
 title: "Wireshark — filtres et analyse"
 description: "Analyser une capture dans Wireshark : premiers réflexes, statistiques, filtres d'affichage protocole par protocole (TCP, ARP, DHCP, Kerberos, DNS, ICMP, HTTP, TLS, FTP), filtres de capture."
 tags: [réseau, wireshark, pcap]
-updated: 2026-11-18
+updated: 2026-12-07
 draft: false
 type: cheatsheet
 tool: Wireshark
 ---
 
-Wireshark décode une capture protocole par protocole. Ce n'est pas un IDS : il ne lève aucune alerte et ne modifie aucun paquet, c'est l'analyste qui repère l'anomalie. Les menus sont nommés comme dans l'interface anglaise.
+Wireshark décode une capture protocole par protocole. Ce n'est pas un IDS : il ne lève aucune alerte et ne modifie aucun paquet, c'est l'analyste qui repère l'anomalie. Les menus sont nommés comme dans l'interface anglaise. La démarche d'analyse est dans [Analyse de trafic réseau](../01-fondamentaux/analyse-de-trafic.md) ; en ligne de commande, voir [tcpdump et TShark](tcpdump.md).
+
+Trois panneaux : **Packet List** (un résumé par paquet : numéro, temps, source, destination, protocole, info), **Packet Details** (le paquet décomposé couche par couche, les couches basses en haut, dans l'ordre de la désencapsulation) et **Packet Bytes** (le contenu en hexadécimal et en ASCII ; le champ sélectionné y est surligné).
 
 ## Premiers réflexes sur un pcap
 
@@ -112,6 +114,7 @@ Un filtre d'affichage masque des paquets sans les supprimer. Il s'écrit en minu
 | `tcp.flags == 4` | RST seul. | |
 | `tcp.flags == 16` | ACK seul. | |
 | `tcp.flags == 1` | FIN seul. | |
+| `tcp.stream eq 3` | Une conversation TCP entière : c'est le filtre qu'applique Follow › TCP Stream. | |
 
 ## ARP
 
@@ -177,6 +180,7 @@ Pour mettre un nom de machine ou d'utilisateur derrière une IP. Les entreprises
 | `http.host == "keyword"` | Les requêtes vers un hôte. |
 | `http.server contains "apache"` | Le logiciel serveur annoncé. |
 | `data-text-lines contains "keyword"` | Le texte en clair renvoyé par le serveur. |
+| `http && image-jfif` | Les réponses HTTP qui contiennent une image JPEG (format JFIF), à extraire avec File › Export Objects › HTTP. |
 | `(frame contains "jndi") \|\| (frame contains "Exploit")` | Log4j : motifs connus `jndi:ldap` et `Exploit.class`. L'attaque commence par un `POST`. |
 | `(http.user_agent contains "$") \|\| (http.user_agent contains "==")` | Log4j : charge glissée dans le User-Agent. |
 
@@ -196,6 +200,8 @@ Pour mettre un nom de machine ou d'utilisateur derrière une IP. Les entreprises
 
 Pour **déchiffrer**, il faut le fichier de clés de session (*key log file*), que Chrome et Firefox écrivent si la variable d'environnement `SSLKEYLOGFILE` est définie. Les clés sont propres à chaque session : elles doivent être enregistrées **pendant** la capture. Ajouter le fichier par clic droit, ou Edit › Preferences › Protocols › TLS. Une fois déchiffré, le panneau des octets propose les onglets Decrypted TLS, Decompressed Header, Reassembled TCP.
 
+Avec la **clé privée RSA du serveur**, Wireshark déchiffre aussi une session protégée par TLS, par exemple du RDP. Par défaut, le filtre `rdp` ne montre rien : vérifier d'abord la session avec `tcp.port == 3389`. Puis Edit › Preferences › Protocols › TLS › RSA keys list › **+** : IP du serveur, port (3389), protocole `tpkt` (ou vide), fichier de clé. Après rechargement, `rdp` montre le trafic en clair : machine qui a ouvert la session, compte utilisé.
+
 ## FTP
 
 | Filtre | Description |
@@ -208,6 +214,23 @@ Pour **déchiffrer**, il faut le fichier de clés de session (*key log file*), q
 | `ftp.response.code == 530` | Connexion refusée : en série, de la force brute. |
 | `(ftp.request.command == "PASS") && (ftp.request.arg == "password")` | Un même mot de passe essayé sur plusieurs comptes : pulvérisation de mots de passe. |
 | `ftp.response.code == 227` | Passage en mode passif. |
+| `ftp.request.command` | Toutes les commandes du canal de contrôle (port 21) : identifiants, noms des fichiers demandés. |
+| `ftp-data` | Les données transférées sur le canal de données (port 20). |
+
+Extraire un fichier transféré en FTP :
+
+:::etapes
+1. **Repérer le FTP**
+   Filtre `ftp` : quels hôtes et serveurs échangent des fichiers.
+2. **Lire les commandes**
+   Filtre `ftp.request.command` : qui a transféré quoi.
+3. **Isoler le transfert**
+   Filtre `ftp-data`, choisir un paquet du fichier voulu, puis Follow › TCP Stream.
+4. **Enregistrer**
+   « Show and save data as » sur **Raw**, puis enregistrer sous le nom d'origine du fichier.
+5. **Vérifier**
+   Contrôler le type du fichier obtenu.
+:::
 
 Autres codes : `211` état du système, `212` d'un dossier, `213` d'un fichier, `220` service prêt, `228` et `229` modes passifs long et étendu, `231` déconnexion, `331` identifiant valide, `430` identifiant ou mot de passe invalide.
 
@@ -228,6 +251,15 @@ Un filtre de capture se pose **avant** la capture et ne se change pas pendant : 
 | Filtre | Description |
 | --- | --- |
 | `tcp port 80` | Le port 80 en TCP. À l'affichage : `tcp.port == 80`. |
+
+| `host 214.15.2.30` | Le trafic d'un hôte. |
+| `net 10.0.0.0/24` | Le trafic d'un réseau ; `src net` ou `dst net` pour un seul sens. |
+| `not port 53` | Tout sauf ce port. |
+| `port 80 or 443` | L'un ou l'autre port. Avec `and` (`port 80 and 443`), un paquet doit utiliser les deux ports à la fois, en source et en destination. |
+| `portrange 1-1024` | Une plage de ports. |
+| `broadcast`, `multicast`, `unicast` | Un type de trafic : vers tous, vers plusieurs, vers un seul. |
+
+Le filtre se saisit dans Capture › Options, champ du filtre de capture de l'interface. Modifier les options de capture relance la capture.
 
 Portées : `host`, `net`, `port`, `portrange`. Direction : `src`, `dst`, `src or dst`, `src and dst`. Protocoles : `ether`, `wlan`, `ip`, `ip6`, `arp`, `rarp`, `tcp`, `udp`. Aide-mémoire : Capture › Capture Filters.
 
